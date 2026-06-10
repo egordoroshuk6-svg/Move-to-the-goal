@@ -1,0 +1,1509 @@
+ 
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Хід до Цілі</title>
+  <meta name="description" content="Тактична гра на двох або проти комп’ютера: по черзі додавайте 1, 2 або 3 і дійдіть рівно до цілі." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f3efe7;
+      --paper:#fbf7f0;
+      --ink:#171412;
+      --muted:#6e665f;
+      --line:rgba(23,20,18,.12);
+      --line-strong:rgba(23,20,18,.2);
+      --accent:#d95f38;
+      --accent-2:#efb14b;
+      --accent-3:#2e8b74;
+      --danger:#b94242;
+      --panel-shadow:0 24px 60px rgba(44,30,20,.08);
+      --radius:28px;
+      --container:1240px;
+    }
+
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      color:var(--ink);
+      font-family:"Manrope",sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(239,177,75,.18), transparent 20%),
+        radial-gradient(circle at 80% 20%, rgba(46,139,116,.12), transparent 22%),
+        linear-gradient(180deg, #f7f2ea 0%, #f0ebe2 100%);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    body::before{
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(rgba(23,20,18,.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23,20,18,.028) 1px, transparent 1px);
+      background-size:30px 30px;
+      mask-image:radial-gradient(circle at center, black 42%, transparent 92%);
+      opacity:.55;
+    }
+
+    .wrap{width:min(calc(100% - 28px), var(--container)); margin:0 auto}
+    .reveal{opacity:0; transform:translateY(24px); transition:opacity .8s ease, transform .8s ease}
+    .reveal.visible{opacity:1; transform:translateY(0)}
+
+    .topbar{
+      position:sticky; top:0; z-index:50;
+      background:rgba(247,242,234,.78);
+      backdrop-filter:blur(16px);
+      border-bottom:1px solid rgba(23,20,18,.08);
+    }
+    .topbar-inner{
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      padding:16px 0;
+    }
+    .brand{
+      display:flex; align-items:center; gap:14px;
+      text-decoration:none; color:var(--ink);
+    }
+    .brand-mark{
+      width:48px; height:48px; border-radius:16px;
+      background:
+        linear-gradient(135deg, var(--accent-2), var(--accent));
+      position:relative;
+      box-shadow:0 12px 22px rgba(217,95,56,.18);
+      overflow:hidden;
+    }
+    .brand-mark::before,
+    .brand-mark::after{
+      content:"";
+      position:absolute;
+      border-radius:12px;
+      background:rgba(255,255,255,.35);
+    }
+    .brand-mark::before{ width:18px; height:18px; left:8px; top:8px; }
+    .brand-mark::after{ width:12px; height:12px; right:8px; bottom:8px; }
+    .brand-text strong{
+      display:block;
+      font-family:"Unbounded",sans-serif;
+      font-size:.96rem;
+      letter-spacing:.03em;
+      text-transform:uppercase;
+    }
+    .brand-text span{
+      color:var(--muted);
+      font-size:.92rem;
+    }
+
+    .status-row{display:flex; flex-wrap:wrap; gap:10px}
+    .pill{
+      padding:10px 14px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.55);
+      font-size:.9rem;
+      font-weight:800;
+      color:#4b4139;
+      white-space:nowrap;
+    }
+
+    .hero{
+      padding:clamp(34px,6vw,82px) 0 24px;
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns:1.02fr .98fr;
+      gap:24px;
+      align-items:stretch;
+    }
+    .hero-copy,.hero-visual,.panel,.side{
+      background:rgba(255,255,255,.58);
+      border:1px solid rgba(23,20,18,.08);
+      box-shadow:var(--panel-shadow);
+      border-radius:calc(var(--radius) + 6px);
+      backdrop-filter:blur(8px);
+    }
+    .hero-copy{
+      padding:26px;
+    }
+    .eyebrow{
+      display:inline-flex; align-items:center; gap:10px;
+      padding:8px 14px;
+      border-radius:999px;
+      border:1px solid rgba(23,20,18,.08);
+      background:rgba(255,255,255,.65);
+      color:#7e5a2d;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-size:.78rem;
+      font-weight:800;
+    }
+    .eyebrow::before{
+      content:"";
+      width:8px; height:8px; border-radius:50%;
+      background:var(--accent);
+      box-shadow:0 0 0 4px rgba(217,95,56,.12);
+    }
+    h1,h2,h3,h4{
+      margin:0;
+      font-family:"Unbounded",sans-serif;
+      line-height:1.02;
+      letter-spacing:-.04em;
+    }
+    h1{
+      margin-top:18px;
+      font-size:clamp(2.2rem,6vw,5.4rem);
+      max-width:10ch;
+    }
+    .hero-copy p{
+      margin:18px 0 0;
+      max-width:60ch;
+      color:var(--muted);
+      line-height:1.72;
+      font-size:clamp(1rem,1.6vw,1.08rem);
+    }
+
+    .hero-visual{
+      padding:18px;
+      overflow:hidden;
+      position:relative;
+      min-height:360px;
+    }
+    .hero-stack{
+      display:grid;
+      grid-template-columns:1.15fr .85fr;
+      grid-template-rows:1fr 1fr;
+      gap:14px;
+      height:100%;
+    }
+    .slab{
+      border-radius:24px;
+      border:1px solid rgba(23,20,18,.08);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.72), rgba(247,242,234,.78));
+      position:relative;
+      overflow:hidden;
+    }
+    .slab.big{
+      grid-row:1 / span 2;
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    .target-show{
+      display:flex; align-items:flex-end; gap:14px;
+    }
+    .target-number{
+      font-family:"Unbounded",sans-serif;
+      font-size:clamp(3rem,6vw,5rem);
+      color:#1f1814;
+    }
+    .target-note{
+      color:var(--muted);
+      max-width:18ch;
+      line-height:1.5;
+      font-weight:700;
+    }
+    .track-demo{
+      margin-top:24px;
+      position:relative;
+      height:84px;
+      border-radius:22px;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(23,20,18,.04) 0 38px,
+          rgba(23,20,18,.08) 38px 39px
+        );
+      overflow:hidden;
+    }
+    .track-demo .runner{
+      position:absolute;
+      left:12%;
+      top:50%;
+      width:52px; height:52px;
+      margin-top:-26px;
+      border-radius:18px;
+      background:linear-gradient(135deg, var(--accent), #ef7b53);
+      box-shadow:0 14px 22px rgba(217,95,56,.22);
+      animation:runnerMove 3.4s ease-in-out infinite alternate;
+    }
+    .track-demo .runner::after{
+      content:"";
+      position:absolute;
+      inset:12px;
+      border-radius:12px;
+      background:rgba(255,255,255,.28);
+    }
+    .track-demo .goal{
+      position:absolute;
+      right:18px; top:14px;
+      width:56px; height:56px;
+      border-radius:18px;
+      background:linear-gradient(135deg, var(--accent-3), #4da58f);
+    }
+    .track-demo .goal::after{
+      content:"★";
+      position:absolute;
+      inset:0;
+      display:grid; place-items:center;
+      color:#fff;
+      font-size:1.4rem;
+      font-weight:900;
+    }
+    .mini{
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+    }
+    .mini span{
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-size:.72rem;
+      font-weight:800;
+    }
+    .mini strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:clamp(1rem,2vw,1.6rem);
+      line-height:1.2;
+      margin-top:10px;
+    }
+    .mini .dots{
+      display:flex; gap:8px; margin-top:12px;
+    }
+    .mini .dots i{
+      display:block; width:12px; height:12px; border-radius:50%;
+      background:rgba(23,20,18,.14);
+    }
+    .mini .dots i:nth-child(1){background:var(--accent)}
+    .mini .dots i:nth-child(2){background:var(--accent-2)}
+    .mini .dots i:nth-child(3){background:var(--accent-3)}
+
+    .main-area{padding:18px 0 70px}
+    .shell{
+      display:grid;
+      grid-template-columns:.88fr 1.12fr;
+      gap:24px;
+      align-items:start;
+    }
+
+    .side,.panel{
+      padding:24px;
+    }
+    .side{
+      position:sticky;
+      top:88px;
+    }
+    .side p{
+      color:var(--muted);
+      line-height:1.72;
+      margin:14px 0 0;
+    }
+    .feature-list{
+      display:grid;
+      gap:14px;
+      margin-top:20px;
+    }
+    .feature{
+      display:grid;
+      grid-template-columns:46px 1fr;
+      gap:12px;
+      align-items:start;
+    }
+    .feature-mark{
+      width:46px; height:46px;
+      border-radius:16px;
+      display:grid; place-items:center;
+      color:#fff;
+      font-family:"Unbounded",sans-serif;
+      font-size:.85rem;
+      background:linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow:0 10px 20px rgba(217,95,56,.16);
+    }
+    .feature strong{
+      display:block;
+      margin-bottom:4px;
+    }
+    .feature span{
+      color:var(--muted);
+      line-height:1.56;
+      font-size:.94rem;
+    }
+    .stats-box{
+      display:grid;
+      gap:12px;
+      margin-top:20px;
+    }
+    .stats-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    .stat{
+      padding:16px;
+      border-radius:20px;
+      border:1px solid rgba(23,20,18,.08);
+      background:rgba(255,255,255,.52);
+    }
+    .stat span{
+      display:block;
+      color:var(--muted);
+      font-size:.76rem;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      margin-bottom:8px;
+    }
+    .stat strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:1rem;
+      line-height:1.3;
+    }
+
+    .panel-head{
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+      padding-bottom:12px;
+      border-bottom:1px solid rgba(23,20,18,.08);
+      margin-bottom:18px;
+    }
+    .phase-badge{
+      padding:10px 14px;
+      border-radius:999px;
+      border:1px solid rgba(23,20,18,.08);
+      background:rgba(255,255,255,.68);
+      color:#6f5440;
+      font-size:.92rem;
+      font-weight:800;
+    }
+
+    .stage{display:none; animation:fadeSlide .45s ease both}
+    .stage.active{display:block}
+    .lead{
+      color:var(--muted);
+      line-height:1.72;
+      margin:0 0 18px;
+    }
+
+    .config-grid,.field-grid,.info-grid{
+      display:grid; gap:12px;
+    }
+    .config-grid,.field-grid{grid-template-columns:repeat(2,1fr)}
+    .info-grid{grid-template-columns:repeat(4,1fr); margin-top:18px}
+
+    .mode-list{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+      margin-bottom:16px;
+    }
+    .mode-option input{display:none}
+    .mode-card{
+      display:block;
+      padding:18px;
+      border-radius:22px;
+      border:1px solid rgba(23,20,18,.08);
+      background:rgba(255,255,255,.52);
+      min-height:120px;
+      cursor:pointer;
+      transition:transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .mode-card:hover{transform:translateY(-2px)}
+    .mode-card strong{
+      display:block;
+      font-family:"Unbounded",sans-serif;
+      font-size:1rem;
+      margin-bottom:8px;
+    }
+    .mode-card span{
+      color:var(--muted);
+      line-height:1.58;
+      font-size:.93rem;
+    }
+    .mode-option input:checked + .mode-card{
+      background:linear-gradient(180deg, rgba(239,177,75,.2), rgba(255,255,255,.58));
+      border-color:rgba(217,95,56,.26);
+      box-shadow:0 14px 24px rgba(217,95,56,.08);
+    }
+
+    .box,.info-box,.turn-box,.feedback,.history-shell,.move-panel{
+      border-radius:22px;
+      border:1px solid rgba(23,20,18,.08);
+      background:rgba(255,255,255,.52);
+    }
+    .box,.info-box,.turn-box,.move-panel{padding:16px}
+    .box-label,.field-label{
+      display:block;
+      color:#7a6654;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-size:.78rem;
+      font-weight:800;
+      margin-bottom:10px;
+    }
+    .segmented{
+      display:flex; flex-wrap:wrap; gap:10px;
+    }
+    .segmented input{display:none}
+    .segmented label{
+      min-height:44px;
+      padding:10px 14px;
+      border-radius:14px;
+      border:1px solid rgba(23,20,18,.08);
+      background:#fff;
+      display:inline-flex; align-items:center; justify-content:center;
+      cursor:pointer;
+      font-weight:800;
+      transition:.18s ease;
+    }
+    .segmented input:checked + label{
+      background:linear-gradient(135deg, var(--accent-2), var(--accent));
+      color:#fff;
+      border-color:transparent;
+      box-shadow:0 12px 20px rgba(217,95,56,.16);
+    }
+
+    .field{
+      display:grid;
+      gap:8px;
+    }
+    input[type="number"]{
+      width:100%;
+      min-height:60px;
+      border-radius:18px;
+      border:1px solid rgba(23,20,18,.12);
+      background:#fff;
+      color:var(--ink);
+      padding:0 16px;
+      font-size:1rem;
+      font-family:"Manrope",sans-serif;
+      font-weight:800;
+      outline:none;
+      transition:border-color .2s ease, box-shadow .2s ease;
+    }
+    input[type="number"]:focus{
+      border-color:rgba(217,95,56,.55);
+      box-shadow:0 0 0 4px rgba(217,95,56,.12);
+    }
+    .hint{
+      color:var(--muted);
+      font-size:.88rem;
+      line-height:1.5;
+    }
+
+    .info-box span{
+      display:block;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-size:.74rem;
+      margin-bottom:8px;
+    }
+    .info-box strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:.92rem;
+      line-height:1.35;
+    }
+
+    .btn{
+      appearance:none; border:0; cursor:pointer; text-decoration:none;
+      min-height:54px;
+      padding:0 20px;
+      border-radius:18px;
+      font-family:"Manrope",sans-serif;
+      font-weight:800;
+      display:inline-flex; align-items:center; justify-content:center;
+      gap:10px;
+      transition:transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+    }
+    .btn:hover{transform:translateY(-2px)}
+    .btn:active{transform:translateY(0) scale(.99)}
+    .btn-primary{
+      background:linear-gradient(135deg, var(--accent-2), var(--accent));
+      color:#fff;
+      box-shadow:0 14px 28px rgba(217,95,56,.2);
+    }
+    .btn-secondary{
+      background:#fff;
+      color:var(--ink);
+      border:1px solid rgba(23,20,18,.12);
+    }
+    .btn-danger{
+      background:rgba(185,66,66,.1);
+      color:var(--danger);
+      border:1px solid rgba(185,66,66,.18);
+    }
+
+    .toolbar{
+      display:flex; flex-wrap:wrap; gap:12px; margin-top:18px;
+    }
+
+    .turn-box{
+      display:flex; align-items:center; justify-content:space-between; gap:14px;
+      margin-bottom:16px;
+    }
+    .turn-box strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:1.02rem;
+    }
+    .turn-badge{
+      padding:10px 14px;
+      border-radius:999px;
+      background:#fff;
+      border:1px solid rgba(23,20,18,.08);
+      font-size:.9rem;
+      font-weight:800;
+    }
+
+    .board{
+      padding:18px;
+      border-radius:26px;
+      border:1px solid rgba(23,20,18,.08);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.78), rgba(245,240,233,.85));
+    }
+    .board-top{
+      display:grid;
+      grid-template-columns:auto 1fr auto;
+      gap:14px;
+      align-items:center;
+      margin-bottom:16px;
+    }
+    .counter{
+      width:104px; height:104px;
+      border-radius:28px;
+      background:linear-gradient(135deg, #fff, #f4ece2);
+      border:1px solid rgba(23,20,18,.08);
+      display:grid; place-items:center;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+    }
+    .counter strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:2.2rem;
+    }
+    .goal-box{
+      text-align:right;
+    }
+    .goal-box span{
+      display:block;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      font-size:.72rem;
+      margin-bottom:8px;
+    }
+    .goal-box strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:1.5rem;
+    }
+    .track{
+      position:relative;
+      height:92px;
+      border-radius:24px;
+      overflow:hidden;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(23,20,18,.04) 0 48px,
+          rgba(23,20,18,.1) 48px 49px
+        );
+      border:1px solid rgba(23,20,18,.08);
+    }
+    .track-progress{
+      position:absolute;
+      inset:0 auto 0 0;
+      width:0%;
+      background:linear-gradient(90deg, rgba(239,177,75,.28), rgba(217,95,56,.34));
+      transition:width .35s ease;
+    }
+    .track-token{
+      position:absolute;
+      top:50%;
+      left:0%;
+      transform:translate(-50%, -50%);
+      width:54px; height:54px;
+      border-radius:18px;
+      background:linear-gradient(135deg, var(--accent), #ef7b53);
+      box-shadow:0 14px 24px rgba(217,95,56,.24);
+      transition:left .35s ease, background .25s ease;
+      display:grid; place-items:center;
+      color:#fff;
+      font-weight:900;
+      font-size:1rem;
+    }
+    .track-token.player2{background:linear-gradient(135deg, var(--accent-3), #4da58f)}
+    .track-goal{
+      position:absolute;
+      top:50%;
+      right:12px;
+      transform:translateY(-50%);
+      width:60px; height:60px;
+      border-radius:20px;
+      background:linear-gradient(135deg, var(--accent-2), #f3c26b);
+      display:grid; place-items:center;
+      color:#fff;
+      font-size:1.3rem;
+      font-weight:900;
+      box-shadow:0 10px 18px rgba(239,177,75,.25);
+    }
+    .track-meta{
+      display:flex; justify-content:space-between; gap:12px;
+      margin-top:14px;
+      color:var(--muted);
+      font-weight:700;
+      font-size:.92rem;
+    }
+
+    .move-panel{
+      margin-top:16px;
+    }
+    .move-buttons{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:12px;
+    }
+    .move-btn{
+      min-height:88px;
+      border-radius:22px;
+      border:1px solid rgba(23,20,18,.08);
+      background:#fff;
+      cursor:pointer;
+      font-family:"Unbounded",sans-serif;
+      font-size:1.5rem;
+      color:var(--ink);
+      transition:transform .18s ease, box-shadow .18s ease, background .18s ease, opacity .18s ease;
+      box-shadow:0 8px 14px rgba(20,20,20,.04);
+    }
+    .move-btn span{
+      display:block;
+      font-family:"Manrope",sans-serif;
+      font-size:.84rem;
+      margin-top:6px;
+      color:var(--muted);
+      font-weight:800;
+      letter-spacing:.02em;
+    }
+    .move-btn:hover{transform:translateY(-2px)}
+    .move-btn:disabled{
+      opacity:.42;
+      cursor:not-allowed;
+      transform:none;
+    }
+    .move-btn.active-human{
+      background:linear-gradient(135deg, rgba(239,177,75,.25), rgba(217,95,56,.18));
+    }
+    .move-btn.active-cpu{
+      background:linear-gradient(135deg, rgba(46,139,116,.2), rgba(77,165,143,.16));
+    }
+
+    .feedback{
+      margin-top:16px;
+      min-height:78px;
+      display:flex; align-items:center;
+      padding:18px;
+      line-height:1.58;
+      font-weight:800;
+      color:#473d36;
+    }
+    .feedback.turn1{background:rgba(217,95,56,.08); border-color:rgba(217,95,56,.16)}
+    .feedback.turn2{background:rgba(46,139,116,.08); border-color:rgba(46,139,116,.16)}
+    .feedback.win{background:rgba(46,139,116,.12); border-color:rgba(46,139,116,.18); color:#205446}
+    .feedback.warn{background:rgba(239,177,75,.14); border-color:rgba(239,177,75,.22); color:#6f5322}
+
+    .history-shell{
+      margin-top:16px;
+      padding:16px;
+    }
+    .history-title{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      margin-bottom:12px;
+    }
+    .history-title strong{
+      font-family:"Unbounded",sans-serif;
+      font-size:.98rem;
+    }
+    .history{
+      display:flex; flex-wrap:wrap; gap:10px;
+    }
+    .history-item{
+      padding:10px 12px;
+      border-radius:999px;
+      background:#fff;
+      border:1px solid rgba(23,20,18,.08);
+      font-weight:800;
+      font-size:.9rem;
+      color:#4c433d;
+    }
+
+    .footer{
+      padding:16px 0 34px;
+      color:var(--muted);
+      font-size:.92rem;
+    }
+    .footer-inner{
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+      padding-top:16px;
+      border-top:1px solid rgba(23,20,18,.08);
+    }
+
+    @keyframes runnerMove{
+      from{left:12%}
+      to{left:72%}
+    }
+    @keyframes fadeSlide{
+      from{opacity:0; transform:translateY(18px)}
+      to{opacity:1; transform:translateY(0)}
+    }
+
+    @media (max-width:1040px){
+      .hero-grid,.shell{grid-template-columns:1fr}
+      .side{position:static}
+    }
+    @media (max-width:760px){
+      .config-grid,.field-grid,.info-grid,.stats-row,.mode-list,.move-buttons{grid-template-columns:1fr}
+      .hero-stack{grid-template-columns:1fr; grid-template-rows:auto auto auto}
+      .slab.big{grid-row:auto}
+      .board-top{grid-template-columns:1fr; text-align:center}
+      .goal-box{text-align:center}
+      .counter{margin:0 auto}
+      .status-row{display:none}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#" class="brand" aria-label="Хід до Цілі">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <strong>Хід до Цілі</strong>
+          <span>тактична гонка на 1, 2 або 3</span>
+        </div>
+      </a>
+      <div class="status-row">
+        <div class="pill" id="chipMode">Режим: на двох</div>
+        <div class="pill" id="chipTarget">Ціль: —</div>
+        <div class="pill" id="chipTurn">Хід: —</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow">Нова окрема гра</div>
+          <h1>Дійди до цілі раніше за суперника.</h1>
+          <p>
+            Гра сама вибирає число в заданому діапазоні, а гравці по черзі додають
+            <strong>1</strong>, <strong>2</strong> або <strong>3</strong>.
+            Ціль не прихована — її видно одразу. Треба рахувати ходи, не переступити межу
+            і залишити супернику невигідну позицію.
+          </p>
+        </div>
+
+        <div class="hero-visual reveal" aria-hidden="true">
+          <div class="hero-stack">
+            <div class="slab big">
+              <div>
+                <div class="eyebrow" style="font-size:.72rem;">Приклад раунду</div>
+                <div class="target-show">
+                  <div class="target-number">17</div>
+                  <div class="target-note">Хто перший дійде рівно до цього числа — той виграв.</div>
+                </div>
+              </div>
+              <div class="track-demo">
+                <div class="track-progress" style="width:72%;"></div>
+                <div class="runner"></div>
+                <div class="goal"></div>
+              </div>
+            </div>
+            <div class="slab mini">
+              <span>Хід</span>
+              <strong>+1 · +2 · +3</strong>
+              <div class="dots"><i></i><i></i><i></i></div>
+            </div>
+            <div class="slab mini">
+              <span>Суть</span>
+              <strong>Рахуй наперед</strong>
+              <div class="dots"><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="main-area">
+      <div class="wrap shell">
+        <aside class="side reveal">
+          <h2>Як я це зробив</h2>
+          <p>
+            Це не гра на вгадування. Тут усе відкрито: ціль видно відразу,
+            а головне — правильно прорахувати послідовність ходів.
+          </p>
+
+          <div class="feature-list">
+            <div class="feature">
+              <div class="feature-mark">1</div>
+              <div>
+                <strong>Гра сама задає ціль</strong>
+                <span>Люди вибирають діапазон, а випадкове число визначається автоматично.</span>
+              </div>
+            </div>
+            <div class="feature">
+              <div class="feature-mark">2</div>
+              <div>
+                <strong>Ходи тільки на 1, 2 або 3</strong>
+                <span>Можна дійти до цілі, але не можна її переступити.</span>
+              </div>
+            </div>
+            <div class="feature">
+              <div class="feature-mark">3</div>
+              <div>
+                <strong>Два режими</strong>
+                <span>Гра на двох на одному телефоні або проти комп’ютера.</span>
+              </div>
+            </div>
+            <div class="feature">
+              <div class="feature-mark">4</div>
+              <div>
+                <strong>Трохи тактики зверху</strong>
+                <span>Є історія ходів, підсвітка активного гравця, статистика і візуальний прогрес.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-box">
+            <div class="stats-row">
+              <div class="stat">
+                <span>Гравець 1</span>
+                <strong id="statP1">0 перемог</strong>
+              </div>
+              <div class="stat">
+                <span id="statLabelP2">Гравець 2</span>
+                <strong id="statP2">0 перемог</strong>
+              </div>
+            </div>
+            <div class="stats-row">
+              <div class="stat">
+                <span>Раундів</span>
+                <strong id="statRounds">0</strong>
+              </div>
+              <div class="stat">
+                <span>Середня ціль</span>
+                <strong id="statAvg">—</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <section class="panel reveal" aria-labelledby="gameTitle">
+          <div class="panel-head">
+            <h3 id="gameTitle">Ігрова панель</h3>
+            <div class="phase-badge" id="phaseBadge">Налаштування</div>
+          </div>
+
+          <div class="stage active" id="stageSetup">
+            <p class="lead">
+              Обери режим, задай діапазон для випадкової цілі і починай раунд.
+              Стартове значення — <strong>0</strong>.
+            </p>
+
+            <div class="mode-list">
+              <label class="mode-option">
+                <input type="radio" name="mode" value="duo" checked>
+                <span class="mode-card">
+                  <strong>На двох</strong>
+                  <span>Два гравці по черзі натискають +1, +2 або +3 на одному телефоні.</span>
+                </span>
+              </label>
+
+              <label class="mode-option">
+                <input type="radio" name="mode" value="cpu">
+                <span class="mode-card">
+                  <strong>Проти комп’ютера</strong>
+                  <span>Ти граєш першим, а суперником стає комп’ютер з простою тактикою.</span>
+                </span>
+              </label>
+            </div>
+
+            <div class="config-grid">
+              <div class="box">
+                <span class="box-label">Складність комп’ютера</span>
+                <div class="segmented" role="radiogroup" aria-label="Складність комп’ютера">
+                  <input type="radio" name="difficulty" id="diffEasy" value="easy" checked>
+                  <label for="diffEasy">Легка</label>
+
+                  <input type="radio" name="difficulty" id="diffSmart" value="smart">
+                  <label for="diffSmart">Розумна</label>
+                </div>
+              </div>
+
+              <div class="box">
+                <span class="box-label">Правило фінішу</span>
+                <div class="segmented" role="radiogroup" aria-label="Правило фінішу">
+                  <input type="radio" name="overshoot" id="overshootOff" value="block" checked>
+                  <label for="overshootOff">Не переступати</label>
+
+                  <input type="radio" name="overshoot" id="overshootOn" value="lose">
+                  <label for="overshootOn">Переступив — програв</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-grid" style="margin-top:12px;">
+              <div class="field">
+                <label class="field-label" for="minTarget">Мінімальна ціль</label>
+                <input id="minTarget" type="number" value="12" min="4" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="maxTarget">Максимальна ціль</label>
+                <input id="maxTarget" type="number" value="25" min="5" />
+              </div>
+            </div>
+
+            <div class="hint" style="margin-top:10px;">
+              Ціль вибирається випадково в межах заданого діапазону. Чим менший діапазон — тим швидші раунди.
+            </div>
+
+            <div class="info-grid">
+              <div class="info-box">
+                <span>Режим</span>
+                <strong id="setupMode">На двох</strong>
+              </div>
+              <div class="info-box">
+                <span>Діапазон</span>
+                <strong id="setupRange">12 — 25</strong>
+              </div>
+              <div class="info-box">
+                <span>Комп’ютер</span>
+                <strong id="setupDiff">Легка</strong>
+              </div>
+              <div class="info-box">
+                <span>Фініш</span>
+                <strong id="setupRule">Не переступати</strong>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <button class="btn btn-primary" id="startRoundBtn" type="button">Почати раунд</button>
+              <button class="btn btn-secondary" id="randomPresetBtn" type="button">Швидкий пресет</button>
+            </div>
+          </div>
+
+          <div class="stage" id="stagePlay">
+            <div class="turn-box">
+              <div>
+                <span class="box-label" style="margin-bottom:6px;">Зараз хід</span>
+                <strong id="turnText">Гравець 1</strong>
+              </div>
+              <div class="turn-badge" id="smallTurnBadge">Поточне число: 0</div>
+            </div>
+
+            <div class="board">
+              <div class="board-top">
+                <div class="counter">
+                  <strong id="currentValue">0</strong>
+                </div>
+
+                <div>
+                  <h4 style="font-size:clamp(1rem,2vw,1.35rem);">Рівно до цілі</h4>
+                  <p class="lead" style="margin:8px 0 0;">
+                    Обирай хід так, щоб залишити супернику незручну позицію.
+                  </p>
+                </div>
+
+                <div class="goal-box">
+                  <span>Цільове число</span>
+                  <strong id="goalValue">—</strong>
+                </div>
+              </div>
+
+              <div class="track" aria-label="Прогрес до цілі">
+                <div class="track-progress" id="trackProgress"></div>
+                <div class="track-token" id="trackToken">1</div>
+                <div class="track-goal">★</div>
+              </div>
+
+              <div class="track-meta">
+                <span>Старт: 0</span>
+                <span id="remainingText">Залишилось: —</span>
+              </div>
+            </div>
+
+            <div class="move-panel">
+              <span class="box-label">Оберіть хід</span>
+              <div class="move-buttons">
+                <button class="move-btn" data-move="1" type="button">+1 <span>малий крок</span></button>
+                <button class="move-btn" data-move="2" type="button">+2 <span>середній крок</span></button>
+                <button class="move-btn" data-move="3" type="button">+3 <span>великий крок</span></button>
+              </div>
+            </div>
+
+            <div class="feedback turn1" id="feedbackBox">
+              Раунд почався. Першим ходить Гравець 1.
+            </div>
+
+            <div class="history-shell">
+              <div class="history-title">
+                <strong>Історія ходів</strong>
+                <span class="hint" id="historyHint">Поки що ходів немає</span>
+              </div>
+              <div class="history" id="historyRow"></div>
+            </div>
+
+            <div class="toolbar">
+              <button class="btn btn-secondary" id="newRoundBtn" type="button">Новий раунд</button>
+              <button class="btn btn-danger" id="resetStatsBtn" type="button">Скинути статистику</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>Хід до Цілі · відкрита тактична гра на рахунок</span>
+      <span>1 · 2 · 3 · ціль видно одразу</span>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "hid_do_cili_stats_v1";
+
+    const state = {
+      mode: "duo",
+      difficulty: "easy",
+      overshoot: "block",
+      minTarget: 12,
+      maxTarget: 25,
+      target: null,
+      current: 0,
+      turn: 1,
+      gameOver: false,
+      history: [],
+      stats: {
+        p1Wins: 0,
+        p2Wins: 0,
+        rounds: 0,
+        totalTarget: 0
+      }
+    };
+
+    const els = {
+      chipMode: document.getElementById("chipMode"),
+      chipTarget: document.getElementById("chipTarget"),
+      chipTurn: document.getElementById("chipTurn"),
+
+      phaseBadge: document.getElementById("phaseBadge"),
+
+      stageSetup: document.getElementById("stageSetup"),
+      stagePlay: document.getElementById("stagePlay"),
+
+      minTarget: document.getElementById("minTarget"),
+      maxTarget: document.getElementById("maxTarget"),
+
+      setupMode: document.getElementById("setupMode"),
+      setupRange: document.getElementById("setupRange"),
+      setupDiff: document.getElementById("setupDiff"),
+      setupRule: document.getElementById("setupRule"),
+
+      startRoundBtn: document.getElementById("startRoundBtn"),
+      randomPresetBtn: document.getElementById("randomPresetBtn"),
+      newRoundBtn: document.getElementById("newRoundBtn"),
+      resetStatsBtn: document.getElementById("resetStatsBtn"),
+
+      turnText: document.getElementById("turnText"),
+      smallTurnBadge: document.getElementById("smallTurnBadge"),
+      currentValue: document.getElementById("currentValue"),
+      goalValue: document.getElementById("goalValue"),
+      remainingText: document.getElementById("remainingText"),
+      trackProgress: document.getElementById("trackProgress"),
+      trackToken: document.getElementById("trackToken"),
+
+      feedbackBox: document.getElementById("feedbackBox"),
+      historyHint: document.getElementById("historyHint"),
+      historyRow: document.getElementById("historyRow"),
+
+      statP1: document.getElementById("statP1"),
+      statP2: document.getElementById("statP2"),
+      statRounds: document.getElementById("statRounds"),
+      statAvg: document.getElementById("statAvg"),
+      statLabelP2: document.getElementById("statLabelP2")
+    };
+
+    function saveStats() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.stats));
+    }
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        state.stats.p1Wins = Number(data.p1Wins) || 0;
+        state.stats.p2Wins = Number(data.p2Wins) || 0;
+        state.stats.rounds = Number(data.rounds) || 0;
+        state.stats.totalTarget = Number(data.totalTarget) || 0;
+      } catch (e) {}
+    }
+
+    function updateStatsUI() {
+      els.statLabelP2.textContent = state.mode === "cpu" ? "Комп’ютер" : "Гравець 2";
+      els.statP1.textContent = `${state.stats.p1Wins} перемог`;
+      els.statP2.textContent = `${state.stats.p2Wins} перемог`;
+      els.statRounds.textContent = String(state.stats.rounds);
+      els.statAvg.textContent = state.stats.rounds ? (state.stats.totalTarget / state.stats.rounds).toFixed(1) : "—";
+    }
+
+    function setPhase(phase) {
+      els.stageSetup.classList.remove("active");
+      els.stagePlay.classList.remove("active");
+
+      if (phase === "setup") {
+        els.stageSetup.classList.add("active");
+        els.phaseBadge.textContent = "Налаштування";
+      } else {
+        els.stagePlay.classList.add("active");
+        els.phaseBadge.textContent = "Раунд триває";
+      }
+    }
+
+    function readMode() {
+      const el = document.querySelector('input[name="mode"]:checked');
+      return el ? el.value : "duo";
+    }
+
+    function readDifficulty() {
+      const el = document.querySelector('input[name="difficulty"]:checked');
+      return el ? el.value : "easy";
+    }
+
+    function readOvershoot() {
+      const el = document.querySelector('input[name="overshoot"]:checked');
+      return el ? el.value : "block";
+    }
+
+    function syncSetupUI() {
+      state.mode = readMode();
+      state.difficulty = readDifficulty();
+      state.overshoot = readOvershoot();
+
+      els.setupMode.textContent = state.mode === "cpu" ? "Проти комп’ютера" : "На двох";
+      els.setupRange.textContent = `${els.minTarget.value || "?"} — ${els.maxTarget.value || "?"}`;
+      els.setupDiff.textContent = state.difficulty === "smart" ? "Розумна" : "Легка";
+      els.setupRule.textContent = state.overshoot === "lose" ? "Переступив — програв" : "Не переступати";
+
+      els.chipMode.textContent = `Режим: ${state.mode === "cpu" ? "проти комп’ютера" : "на двох"}`;
+      els.chipTurn.textContent = "Хід: —";
+      els.chipTarget.textContent = "Ціль: —";
+
+      updateStatsUI();
+    }
+
+    function validateSetup() {
+      const min = Number(els.minTarget.value.trim());
+      const max = Number(els.maxTarget.value.trim());
+
+      if (!Number.isInteger(min) || !Number.isInteger(max)) {
+        alert("Введи цілі числа для діапазону.");
+        return null;
+      }
+      if (min < 4) {
+        alert("Мінімальна ціль має бути не меншою за 4.");
+        return null;
+      }
+      if (min >= max) {
+        alert("Мінімальна ціль має бути меншою за максимальну.");
+        return null;
+      }
+      if (max > 300) {
+        alert("Для зручної гри максимальна ціль має бути не більшою за 300.");
+        return null;
+      }
+
+      return {
+        mode: readMode(),
+        difficulty: readDifficulty(),
+        overshoot: readOvershoot(),
+        min,
+        max
+      };
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function startRound() {
+      const cfg = validateSetup();
+      if (!cfg) return;
+
+      state.mode = cfg.mode;
+      state.difficulty = cfg.difficulty;
+      state.overshoot = cfg.overshoot;
+      state.minTarget = cfg.min;
+      state.maxTarget = cfg.max;
+      state.target = randomInt(cfg.min, cfg.max);
+      state.current = 0;
+      state.turn = 1;
+      state.gameOver = false;
+      state.history = [];
+
+      els.historyRow.innerHTML = "";
+      els.goalValue.textContent = state.target;
+      els.currentValue.textContent = "0";
+      els.historyHint.textContent = "Поки що ходів немає";
+      setFeedback("Раунд почався. Першим ходить Гравець 1.", "turn1");
+
+      updateBoard();
+      updateButtons();
+      updateStatsUI();
+      setPhase("play");
+    }
+
+    function updateBoard() {
+      els.turnText.textContent =
+        state.gameOver
+          ? "Раунд завершено"
+          : state.turn === 1
+            ? "Гравець 1"
+            : (state.mode === "cpu" ? "Комп’ютер" : "Гравець 2");
+
+      els.smallTurnBadge.textContent = `Поточне число: ${state.current}`;
+      els.currentValue.textContent = String(state.current);
+      els.goalValue.textContent = String(state.target);
+      els.remainingText.textContent = `Залишилось: ${Math.max(state.target - state.current, 0)}`;
+
+      const progress = state.target ? Math.min((state.current / state.target) * 100, 100) : 0;
+      els.trackProgress.style.width = `${progress}%`;
+      els.trackToken.style.left = `${progress}%`;
+      els.trackToken.textContent = state.turn === 1 ? "1" : "2";
+      els.trackToken.classList.toggle("player2", state.turn === 2);
+
+      els.chipTarget.textContent = `Ціль: ${state.target}`;
+      els.chipTurn.textContent = `Хід: ${state.turn === 1 ? "гравець 1" : (state.mode === "cpu" ? "комп’ютер" : "гравець 2")}`;
+    }
+
+    function setFeedback(text, type = "turn1") {
+      els.feedbackBox.className = "feedback";
+      els.feedbackBox.classList.add(type);
+      els.feedbackBox.textContent = text;
+    }
+
+    function getAllowedMoves() {
+      if (!state.target) return [1,2,3];
+      if (state.overshoot === "lose") return [1,2,3];
+      return [1,2,3].filter(move => state.current + move <= state.target);
+    }
+
+    function updateButtons() {
+      const allowed = getAllowedMoves();
+      document.querySelectorAll(".move-btn").forEach(btn => {
+        const move = Number(btn.dataset.move);
+        btn.disabled = state.gameOver || !allowed.includes(move);
+
+        btn.classList.remove("active-human", "active-cpu");
+        if (!state.gameOver && state.turn === 1) btn.classList.add("active-human");
+        if (!state.gameOver && state.turn === 2 && state.mode === "cpu") btn.classList.add("active-cpu");
+      });
+    }
+
+    function addHistory(playerName, move, resultValue) {
+      const item = document.createElement("div");
+      item.className = "history-item";
+      item.textContent = `${playerName}: +${move} → ${resultValue}`;
+      els.historyRow.appendChild(item);
+
+      els.historyHint.textContent = `${state.history.length} ходів у раунді`;
+    }
+
+    function finishRound(winner) {
+      state.gameOver = true;
+      state.stats.rounds += 1;
+      state.stats.totalTarget += state.target;
+
+      if (winner === 1) {
+        state.stats.p1Wins += 1;
+        setFeedback("Гравець 1 дійшов до цілі і переміг.", "win");
+      } else {
+        state.stats.p2Wins += 1;
+        setFeedback(
+          state.mode === "cpu"
+            ? "Комп’ютер дійшов до цілі і переміг."
+            : "Гравець 2 дійшов до цілі і переміг.",
+          "win"
+        );
+      }
+
+      saveStats();
+      updateBoard();
+      updateButtons();
+      updateStatsUI();
+    }
+
+    function applyMove(move, actor = "human") {
+      if (state.gameOver) return;
+
+      const playerName =
+        state.turn === 1 ? "Гравець 1" : (state.mode === "cpu" ? "Комп’ютер" : "Гравець 2");
+
+      const next = state.current + move;
+      state.history.push({ player: state.turn, move, value: next });
+      addHistory(playerName, move, next);
+
+      if (next === state.target) {
+        state.current = next;
+        updateBoard();
+        finishRound(state.turn);
+        return;
+      }
+
+      if (next > state.target) {
+        if (state.overshoot === "lose") {
+          state.current = next;
+          updateBoard();
+          const winner = state.turn === 1 ? 2 : 1;
+          state.gameOver = true;
+          state.stats.rounds += 1;
+          state.stats.totalTarget += state.target;
+
+          if (winner === 1) {
+            state.stats.p1Wins += 1;
+            setFeedback(
+              playerName + " переступив ціль. Гравець 1 перемагає.",
+              "warn"
+            );
+          } else {
+            state.stats.p2Wins += 1;
+            setFeedback(
+              playerName + " переступив ціль. " + (state.mode === "cpu" ? "Комп’ютер" : "Гравець 2") + " перемагає.",
+              "warn"
+            );
+          }
+          saveStats();
+          updateButtons();
+          updateStatsUI();
+          return;
+        } else {
+          state.history.pop();
+          els.historyRow.lastChild?.remove();
+          els.historyHint.textContent = state.history.length ? `${state.history.length} ходів у раунді` : "Поки що ходів немає";
+          setFeedback("Цей хід переступає ціль. Обери менший крок.", state.turn === 1 ? "turn1" : "turn2");
+          return;
+        }
+      }
+
+      state.current = next;
+      state.turn = state.turn === 1 ? 2 : 1;
+      updateBoard();
+      updateButtons();
+
+      if (!state.gameOver) {
+        setFeedback(
+          `Тепер хід: ${state.turn === 1 ? "Гравець 1" : (state.mode === "cpu" ? "Комп’ютер" : "Гравець 2")}.`,
+          state.turn === 1 ? "turn1" : "turn2"
+        );
+      }
+
+      if (!state.gameOver && state.mode === "cpu" && state.turn === 2) {
+        window.setTimeout(cpuMove, 650);
+      }
+    }
+
+    function cpuMove() {
+      if (state.gameOver || state.turn !== 2 || state.mode !== "cpu") return;
+
+      const allowed = getAllowedMoves();
+      let move;
+
+      if (state.difficulty === "easy") {
+        move = allowed[Math.floor(Math.random() * allowed.length)];
+      } else {
+        move = getSmartMove(allowed);
+      }
+
+      applyMove(move, "cpu");
+    }
+
+    function getSmartMove(allowed) {
+      const targetRemainder = (state.target - 1) % 4;
+      for (const move of allowed) {
+        const next = state.current + move;
+        if (next === state.target) return move;
+        if (next % 4 === targetRemainder) return move;
+      }
+      return allowed[Math.floor(Math.random() * allowed.length)];
+    }
+
+    function resetStats() {
+      if (!confirm("Скинути статистику?")) return;
+      state.stats = { p1Wins: 0, p2Wins: 0, rounds: 0, totalTarget: 0 };
+      saveStats();
+      updateStatsUI();
+    }
+
+    function quickPreset() {
+      const presets = [
+        { min: 10, max: 18, mode: "duo", difficulty: "easy", overshoot: "block" },
+        { min: 15, max: 30, mode: "cpu", difficulty: "smart", overshoot: "block" },
+        { min: 8, max: 16, mode: "duo", difficulty: "easy", overshoot: "lose" }
+      ];
+      const p = presets[Math.floor(Math.random() * presets.length)];
+
+      els.minTarget.value = p.min;
+      els.maxTarget.value = p.max;
+      document.querySelector(`input[name="mode"][value="${p.mode}"]`).checked = true;
+      document.querySelector(`input[name="difficulty"][value="${p.difficulty}"]`).checked = true;
+      document.querySelector(`input[name="overshoot"][value="${p.overshoot}"]`).checked = true;
+
+      syncSetupUI();
+    }
+
+    els.startRoundBtn.addEventListener("click", startRound);
+    els.newRoundBtn.addEventListener("click", () => {
+      setPhase("setup");
+      syncSetupUI();
+    });
+    els.resetStatsBtn.addEventListener("click", resetStats);
+    els.randomPresetBtn.addEventListener("click", quickPreset);
+
+    document.querySelectorAll('input[name="mode"], input[name="difficulty"], input[name="overshoot"]').forEach(input => {
+      input.addEventListener("change", syncSetupUI);
+    });
+
+    [els.minTarget, els.maxTarget].forEach(input => {
+      input.addEventListener("input", syncSetupUI);
+    });
+
+    document.querySelectorAll(".move-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const move = Number(btn.dataset.move);
+        if (state.mode === "cpu" && state.turn === 2) return;
+        applyMove(move);
+      });
+    });
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add("visible");
+      });
+    }, { threshold: 0.14 });
+
+    document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+    loadStats();
+    syncSetupUI();
+    updateStatsUI();
+    setPhase("setup");
+  </script>
+</body>
+</html>
+ 
